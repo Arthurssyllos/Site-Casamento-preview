@@ -1,0 +1,45 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidGuestbookMessage(data) {
+      return data.keys().hasAll(['authorName', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['authorName', 'relationship', 'message', 'status', 'createdAt'])
+        && data.authorName is string
+        && data.authorName.size() >= 2
+        && data.authorName.size() <= 80
+        && data.message is string
+        && data.message.size() >= 3
+        && data.message.size() <= 500
+        && (!('relationship' in data) || (data.relationship is string && data.relationship.size() <= 60))
+        && data.status is string
+        && data.status == 'published'
+        && data.createdAt is timestamp;
+    }
+
+    match /guestbookMessages/{messageId} {
+      allow get: if isValidId(messageId) && resource.data.status == 'published';
+      allow list: if resource.data.status == 'published';
+      allow create: if isValidId(messageId)
+        && isValidGuestbookMessage(incoming())
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

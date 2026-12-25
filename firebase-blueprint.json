@@ -1,0 +1,45 @@
+{
+  "entities": {
+    "GuestbookMessage": {
+      "title": "GuestbookMessage",
+      "description": "Public congratulatory message left by a wedding guest for Caroliny and João Pedro. Contains no PII (no email, phone, or address).",
+      "type": "object",
+      "properties": {
+        "authorName": {
+          "type": "string",
+          "description": "Guest display name or family name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "relationship": {
+          "type": "string",
+          "description": "Optional short label such as family, friend, or bridesmaid.",
+          "maxLength": 60
+        },
+        "message": {
+          "type": "string",
+          "description": "Heartfelt wedding wish or congratulatory note.",
+          "minLength": 3,
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["published"],
+          "description": "Visibility status enforced on create and list queries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the message was created."
+        }
+      },
+      "required": ["authorName", "message", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/guestbookMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/GuestbookMessage" },
+      "description": "Public immutable guestbook wishes displayed on the wedding website."
+    }
+  }
+}
